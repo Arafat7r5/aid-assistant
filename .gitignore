@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+*.env
+
+# Node
+node_modules/
+.pnp
+.pnp.js
+*.log
+
+# Databases
+*.db
+*.sqlite3
+
+# Misc
+.DS_Store
+Thumbs.db
