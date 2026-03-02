@@ -15,6 +15,9 @@ def register_doctor(db: Session, doctor: DoctorCreate):
         db, doctor.unique_id, doctor.pin)
     if not existing:
         raise ValueError("Invalid unique ID or PIN")
+    # Check if doctor has already registered
+    if existing.password:
+        raise ValueError("This doctor account has already been registered")
     # Update with name, phone, password
     existing.name = doctor.name
     existing.phone = doctor.phone

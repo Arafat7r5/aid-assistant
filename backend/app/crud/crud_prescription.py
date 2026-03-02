@@ -24,7 +24,10 @@ def create_prescription(db: Session, prescription: PrescriptionCreate, doctor_id
 
 def approve_prescription(db: Session, prescription_id: int, patient_id: int):
     prescription = db.query(Prescription).filter(
-        Prescription.id == prescription_id, Prescription.patient_id == patient_id).first()
+        Prescription.id == prescription_id,
+        Prescription.patient_id == patient_id,
+        Prescription.is_approved == False
+    ).first()
     if prescription:
         prescription.is_approved = True
         db.commit()
@@ -34,18 +37,36 @@ def approve_prescription(db: Session, prescription_id: int, patient_id: int):
 
 def set_prescription_visibility(db: Session, prescription_id: int, is_public: bool, patient_id: int):
     prescription = db.query(Prescription).filter(
-        Prescription.id == prescription_id, Prescription.patient_id == patient_id).first()
-    if prescription:
-        prescription.is_public = is_public
-        db.commit()
-        db.refresh(prescription)
+        Prescription.id == prescription_id,
+        Prescription.patient_id == patient_id,
+        Prescription.is_approved == True
+    ).first()
+    if not prescription:
+        return None
+    prescription.is_public = is_public
+    db.commit()
+    db.refresh(prescription)
     return prescription
-
-# Add more like get_history_for_doctor, get_pending_for_patient, etc.
 
 
 def get_doctor_prescriptions(db: Session, doctor_id: int):
-    return db.query(Prescription).filter(Prescription.doctor_id == doctor_id).all()
+    return db.query(Prescription).filter(
+        Prescription.doctor_id == doctor_id
+    ).order_by(Prescription.created_at.desc()).all()
+
+
+def get_patient_pending_prescriptions(db: Session, patient_id: int):
+    return db.query(Prescription).filter(
+        Prescription.patient_id == patient_id,
+        Prescription.is_approved == False
+    ).order_by(Prescription.created_at.desc()).all()
+
+
+def get_patient_approved_prescriptions(db: Session, patient_id: int):
+    return db.query(Prescription).filter(
+        Prescription.patient_id == patient_id,
+        Prescription.is_approved == True
+    ).order_by(Prescription.created_at.desc()).all()
 
 
 def get_patient_prescriptions(db: Session, patient_id: int, doctor_id: int = None):
@@ -53,8 +74,15 @@ def get_patient_prescriptions(db: Session, patient_id: int, doctor_id: int = Non
         Prescription.patient_id == patient_id)
     if doctor_id:
         query = query.filter(Prescription.doctor_id == doctor_id)
-    return query.all()
+    return query.order_by(Prescription.created_at.desc()).all()
 
 
 def get_public_prescriptions_for_doctor(db: Session, doctor_id: int):
-    return db.query(Prescription).filter(Prescription.doctor_id == doctor_id, Prescription.is_public == True).all()
+    return db.query(Prescription).filter(
+        Prescription.doctor_id == doctor_id,
+        Prescription.is_public == True
+    ).order_by(Prescription.created_at.desc()).all()
+
+
+def get_prescription_by_id(db: Session, prescription_id: int):
+    return db.query(Prescription).filter(Prescription.id == prescription_id).first()

@@ -8,7 +8,7 @@ from ..models.doctor import Doctor
 from ..models.patient import Patient
 from ..schemas.user import User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 
 def get_current_user(db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
@@ -20,7 +20,7 @@ def get_current_user(db: Session = Depends(get_db), token: str = Depends(oauth2_
     try:
         payload = jwt.decode(token, settings.SECRET_KEY,
                              algorithms=[settings.ALGORITHM])
-        user_id: str = payload.get("sub")
+        user_id: int = payload.get("sub")
         user_type: str = payload.get("type")
         if user_id is None:
             raise credentials_exception

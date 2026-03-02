@@ -1,24 +1,27 @@
 from pydantic import BaseModel
+from datetime import datetime
+from typing import Optional
 
 
-class PrescriptionBase(BaseModel):
+class PrescriptionCreate(BaseModel):
+    patient_phone: str
     problems: str
     medicines: str
     tests: str
     other_details: str
-    patient_phone: str  # For fetching patient auto
 
 
-class PrescriptionCreate(PrescriptionBase):
-    pass
-
-
-class Prescription(PrescriptionBase):
+class Prescription(BaseModel):
     id: int
+    problems: str
+    medicines: str
+    tests: str
+    other_details: str
     is_approved: bool
     is_public: bool
     patient_id: int
     doctor_id: int
+    created_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

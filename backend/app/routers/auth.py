@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.security import OAuth2PasswordRequestForm
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from jose import jwt
 from datetime import datetime, timedelta, timezone
@@ -7,9 +7,17 @@ from ..database import get_db
 from ..core.config import settings
 from ..crud import crud_patient, crud_doctor
 from ..schemas import patient as patient_schemas, doctor as doctor_schemas
+from ..schemas.patient import Patient as PatientSchema
+from ..schemas.doctor import Doctor as DoctorResponseSchema
+from ..models.doctor import Doctor as DoctorModel
 from ..crud.crud_user import verify_password
 
 router = APIRouter()
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
 
 
 def create_access_token(data: dict):
@@ -20,7 +28,7 @@ def create_access_token(data: dict):
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-@router.post("/register/patient")
+@router.post("/register/patient", response_model=PatientSchema)
 def register_patient(patient: patient_schemas.PatientCreate, db: Session = Depends(get_db)):
     db_patient = crud_patient.get_patient_by_phone(db, patient.phone)
     if db_patient:
@@ -28,22 +36,25 @@ def register_patient(patient: patient_schemas.PatientCreate, db: Session = Depen
     return crud_patient.create_patient(db, patient)
 
 
-@router.post("/register/doctor")
+@router.post("/register/doctor", response_model=DoctorResponseSchema)
 def register_doctor(doctor: doctor_schemas.DoctorCreate, db: Session = Depends(get_db)):
-    return crud_doctor.register_doctor(db, doctor)
+    db_doctor = crud_doctor.get_doctor_by_phone(db, doctor.phone)
+    if db_doctor:
+        raise HTTPException(status_code=400, detail="Phone already registered")
+    try:
+        return crud_doctor.register_doctor(db, doctor)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/login")
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    # Check if doctor or patient
-    user = crud_patient.get_patient_by_phone(db, form_data.username) or crud_doctor.get_doctor_by_phone(
-        # Note: Add get_doctor_by_phone to crud_doctor similar to patient
-        db, form_data.username)
-    if not user or not verify_password(form_data.password, user.password):
+def login(login_data: LoginRequest, db: Session = Depends(get_db)):
+    user = crud_patient.get_patient_by_phone(db, login_data.username) or \
+        crud_doctor.get_doctor_by_phone(db, login_data.username)
+    if not user or not verify_password(login_data.password, user.password):
         raise HTTPException(
             status_code=401, detail="Incorrect phone or password")
-    user_type = "doctor" if isinstance(
-        user, doctor_schemas.Doctor) else "patient"
+    user_type = "doctor" if isinstance(user, DoctorModel) else "patient"
     access_token = create_access_token(
         data={"sub": user.id, "type": user_type})
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": access_token, "token_type": "bearer", "user_type": user_type}

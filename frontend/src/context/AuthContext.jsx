@@ -1,22 +1,34 @@
 import React, { createContext, useState, useEffect, useContext } from "react";
-import { jwtDecode } from "jwt-decode"; // Install: npm install jwt-decode
+import { jwtDecode } from "jwt-decode";
 
 const AuthContext = createContext();
 
+const isTokenValid = (token) => {
+  try {
+    const decoded = jwtDecode(token);
+    if (!decoded.exp) return false;
+    return decoded.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [userType, setUserType] = useState(null); // 'doctor' or 'patient'
+  const [userType, setUserType] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (token) {
+    if (token && isTokenValid(token)) {
       try {
         const decoded = jwtDecode(token);
         setUserType(decoded.type);
         setIsLoggedIn(true);
-      } catch (error) {
+      } catch {
         localStorage.removeItem("token");
       }
+    } else {
+      localStorage.removeItem("token");
     }
   }, []);
 

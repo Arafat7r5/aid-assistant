@@ -34,4 +34,5 @@ export const getMyPrescriptionsFromDoctor = (doctorId) =>
   api.get(`/prescriptions/doctor/${doctorId}/my-prescriptions`);
 export const getDoctorProfile = (doctorId) => api.get(`/doctors/${doctorId}`);
 export const getMyProfile = () => api.get("/patients/me");
+export const getMyDoctorProfile = () => api.get("/doctors/me");
 export const getPrescriptionDetail = (id) => api.get(`/prescriptions/${id}`); // New for detail view

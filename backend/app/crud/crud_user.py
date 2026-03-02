@@ -18,7 +18,8 @@ def verify_password(plain_password, hashed_password):
 
 def create_user(db: Session, user: schemas.UserCreate, model):
     hashed_password = get_password_hash(user.password)
-    db_user = model(**user.model_dump(), password=hashed_password)
+    user_data = user.model_dump(exclude={"password"})
+    db_user = model(**user_data, password=hashed_password)
     db.add(db_user)
     db.commit()
     db.refresh(db_user)
