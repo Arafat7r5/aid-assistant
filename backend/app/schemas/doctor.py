@@ -9,6 +9,7 @@ class DoctorBase(UserBase):
 
 class DoctorCreate(DoctorBase):
     password: str
+    is_active: bool = False
 
 
 class Doctor(User):

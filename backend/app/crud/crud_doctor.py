@@ -22,6 +22,7 @@ def register_doctor(db: Session, doctor: DoctorCreate):
     existing.name = doctor.name
     existing.phone = doctor.phone
     existing.password = get_password_hash(doctor.password)
+    existing.is_active = doctor.is_active
     db.commit()
     db.refresh(existing)
     return existing
